@@ -7,8 +7,10 @@ icons in the main toolbars and native timeline to the current window.
 1. In Krita, choose **Tools → Scripts → Import Python Plugin…** and select the ZIP.
 2. Restart Krita. In **Settings → Configure Krita → Python Plugin Manager**, enable
    **Compact Animation** and restart again.
-3. Open a document, then choose **Tools → Scripts → Compact Animation Workspace**.
-   Choose the same menu item again to restore the layout captured before toggling it on.
+3. Open a document. Compact Animation applies itself on the first document in
+   each window. Change this in **Tools → Scripts → Compact Animation on Startup**.
+   Use **Compact Animation Workspace** in the same menu to toggle the current
+   window and restore its previous layout.
 
 The left column holds Brush Presets, compact Size and Opacity sliders and brush blending, Tool
 Options, a scrollable Brush Sizes grid, and Palette with a native color-selector tab. Size tiles show increasingly
@@ -40,7 +42,7 @@ box and leave a gap until the next drawing. Right-click an empty slot on the
 same row and pick a cel from the left side of the popup to link it to a drawing on
 that layer. This uses Krita's clone-frame operation. The menu leaves existing
 keyframes alone and offers **Krita frame menu…** for the native options. The
-top stripe of an exposure is a drag handle. It shifts connected drawings and
+top outlined strip of an exposure is a drag handle. It shifts connected drawings and
 their ending blank keyframe on the same layer, if the destination is clear.
 The frame-wide playhead shows the current frame number in the ruler.
 To end a hold, use **Create Blank Frame** at the first frame that should be

@@ -30,6 +30,7 @@ SPECIAL_KEYFRAME = USER_ROLE + 106
 FRAME_EDITABLE = USER_ROLE + 108
 FRAME_HAS_CONTENT = USER_ROLE + 110
 FRAME_MIME = "application/x-krita-frame"
+HANDLE_HEIGHT = 5
 
 
 def visible_columns(header, width):
@@ -196,6 +197,7 @@ class TimelineOverlay(QWidget):
         viewport.installEventFilter(self)
         if table.model() is not None:
             self.connect_signal(table.model().headerDataChanged, self.header_changed)
+            self.connect_signal(table.model().dataChanged, self.follow_active_column)
         if not header_only and table.model() is not None:
             model = table.model()
             self.connect_signal(model.dataChanged, self.model_data_changed)
@@ -263,7 +265,7 @@ class TimelineOverlay(QWidget):
         if not cell.isValid() or not cell.data(FRAME_EDITABLE) or not cell.data(FRAME_HAS_CONTENT):
             return False
         row, frame = cell.row(), cell.column()
-        if point.y() - self.table.rowViewportPosition(row) > 5:
+        if not 1 <= point.y() - self.table.rowViewportPosition(row) <= HANDLE_HEIGHT:
             return False
         self.recheck_pending_rows()
         model = self.table.model()
@@ -329,7 +331,19 @@ class TimelineOverlay(QWidget):
                 continue
             dirty = self.frame_column_rect(column).intersected(self.rect())
             if not dirty.isEmpty():
+                if column == previous and not self.header_only:
+                    # During scrubbing Krita only invalidates the new grid column.
+                    self.viewport.update(dirty)
                 self.update(dirty)
+
+    def follow_active_column(self, first, last, roles):
+        # Native scrubbing updates the grid on every step, but coalesces
+        # headerDataChanged. Both overlays read the same active-frame role.
+        if (first.isValid() and last.isValid() and first.column() == last.column()
+                and first.column() != self.native_frame and (not roles or ACTIVE_FRAME in roles)
+                and first.data(ACTIVE_FRAME)):
+            self.native_frame = first.column()
+            self.set_current_frame(self.native_frame)
 
     def header_changed(self, orientation, first, last):
         if orientation != Qt.Orientation.Horizontal or self.table.model() is None:
@@ -450,6 +464,8 @@ class TimelineOverlay(QWidget):
         if self.background is None or self.background_geometry != geometry:
             self.cache_background(geometry)
         painter = QPainter(self)
+        if not self.header_only:
+            self.paint_frame_column(painter)
         if self.background is not None:
             painter.drawPixmap(0, 0, self.background)
         self.paint_cursor(painter)
@@ -498,6 +514,9 @@ class TimelineOverlay(QWidget):
                     continue
                 painter.setPen(QColor("#a2a2a2"))
                 painter.drawRect(rect.adjusted(0, 0, -1, -1))
+                if rect.width() > 2:
+                    handle_bottom = y + HANDLE_HEIGHT
+                    painter.drawLine(rect.left() + 1, handle_bottom, rect.right() - 1, handle_bottom)
                 if number is not None:
                     text = str(number)
                     painter.save()
@@ -506,7 +525,7 @@ class TimelineOverlay(QWidget):
                         font.setPixelSize(max(6, min(rect.height() - 5, (rect.width() - 1) * 10 // (6 * len(text)))))
                         painter.setFont(font)
                     painter.setPen(QColor("#f0f5f6"))
-                    label = rect.adjusted(1, 3, 0, 0)
+                    label = rect.adjusted(1, HANDLE_HEIGHT, 0, 0)
                     painter.setClipRect(rect, Qt.ClipOperation.IntersectClip)
                     painter.drawText(label, Qt.AlignmentFlag.AlignVCenter, text)
                     painter.restore()
@@ -516,7 +535,7 @@ class TimelineOverlay(QWidget):
                         selection_end = min(end, selected.right())
                         if selection_start <= selection_end:
                             left, edge = section_span(self.header, selection_start, selection_end)
-                            painter.fillRect(left, rect.bottom() - 1, edge - left, 2, QColor("#d0a369"))
+                            painter.fillRect(left, rect.bottom() - 1, edge - left, 2, QColor("#9aa5b2"))
 
     def frame_column_rect(self, frame):
         if self.header_only:
@@ -527,14 +546,25 @@ class TimelineOverlay(QWidget):
             width = self.table.columnWidth(frame)
         return QRect(x, 0, width, self.height())
 
-    def paint_cursor(self, painter):
+    def active_frame_rect(self):
         frame = self.current_frame
-        columns = visible_columns(self.header, self.width())
-        if frame is not None and columns and columns[0] <= frame <= columns[1]:
-            rect = self.frame_column_rect(frame)
-            painter.fillRect(rect, QColor("#b52b34") if self.header_only else QColor(205, 37, 46, 148))
-            if self.header_only:
-                text = str(frame)
+        if frame is not None and 0 <= frame < self.header.count():
+            return self.frame_column_rect(frame)
+        return QRect()
+
+    def paint_frame_column(self, painter):
+        rect = self.active_frame_rect()
+        if self.rect().intersects(rect):
+            # Cover Krita's native orange marks, then paint cel outlines and
+            # handles from the overlay background over this red column.
+            painter.fillRect(rect, QColor("#6c2931"))
+
+    def paint_cursor(self, painter):
+        if self.header_only:
+            rect = self.active_frame_rect()
+            if self.rect().intersects(rect):
+                painter.fillRect(rect, QColor("#b52b34"))
+                text = str(self.current_frame)
                 painter.save()
                 painter.setClipRect(rect, Qt.ClipOperation.IntersectClip)
                 text_width = painter.fontMetrics().horizontalAdvance(text)

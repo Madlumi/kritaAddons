@@ -5,14 +5,14 @@ from krita import Extension, Krita
 # Krita loads its own Qt binding before importing Python plugins.
 if "PyQt6.QtCore" in sys.modules:
     from PyQt6 import sip
-    from PyQt6.QtCore import QObject, QSize, Qt, pyqtSlot
+    from PyQt6.QtCore import QObject, QSize, Qt, QTimer, pyqtSlot
     from PyQt6.QtGui import QColor, QPalette
-    from PyQt6.QtWidgets import QDockWidget, QToolBar, QToolButton, QWidget
+    from PyQt6.QtWidgets import QDockWidget, QMdiArea, QToolBar, QToolButton, QWidget
 else:
     from PyQt5 import sip
-    from PyQt5.QtCore import QObject, QSize, Qt, pyqtSlot
+    from PyQt5.QtCore import QObject, QSize, Qt, QTimer, pyqtSlot
     from PyQt5.QtGui import QColor, QPalette
-    from PyQt5.QtWidgets import QDockWidget, QToolBar, QToolButton, QWidget
+    from PyQt5.QtWidgets import QDockWidget, QMdiArea, QToolBar, QToolButton, QWidget
 
 
 from .panels import ToolOptionsSizing, build_panels
@@ -23,6 +23,8 @@ from .shortcuts import AnimationShortcuts
 LEFT = Qt.DockWidgetArea.LeftDockWidgetArea
 RIGHT = Qt.DockWidgetArea.RightDockWidgetArea
 BOTTOM = Qt.DockWidgetArea.BottomDockWidgetArea
+SETTINGS_GROUP = "CompactAnimation"
+AUTO_START = "AutoStart"
 HORIZONTAL = Qt.Orientation.Horizontal
 VERTICAL = Qt.Orientation.Vertical
 
@@ -316,13 +318,49 @@ class CompactWorkspace(QObject):
         super().__init__(main)
         self.main = main
         self.action = window.createAction(
-            "compact_animation_toggle", "Compact Animation Workspace (v0.21)", "tools/scripts"
+            "compact_animation_toggle", "Compact Animation Workspace (v0.23)", "tools/scripts"
         )
         self.action.setCheckable(True)
         self.previous = None
         self.live_window = None
         self.native_dockers = set()
         self.action.triggered.connect(self.toggle)
+        self.auto_action = window.createAction(
+            "compact_animation_auto_start", "Compact Animation on Startup", "tools/scripts"
+        )
+        self.auto_action.setCheckable(True)
+        self.auto_action.setChecked(Krita.instance().readSetting(SETTINGS_GROUP, AUTO_START, "true") == "true")
+        self.auto_action.triggered.connect(self.change_auto_start)
+        self.auto_armed = True
+        self.auto_timer = QTimer(self)
+        self.auto_timer.setSingleShot(True)
+        self.auto_timer.timeout.connect(self.apply_auto_start)
+        document_area = main.findChild(QMdiArea)
+        if document_area is not None:
+            document_area.subWindowActivated.connect(self.schedule_auto_start)
+        self.schedule_auto_start()
+
+    @pyqtSlot(bool)
+    def change_auto_start(self, enabled):
+        Krita.instance().writeSetting(SETTINGS_GROUP, AUTO_START, "true" if enabled else "false")
+        self.auto_armed = enabled
+        self.schedule_auto_start()
+
+    @pyqtSlot()
+    def schedule_auto_start(self):
+        if self.auto_armed and self.auto_action.isChecked():
+            self.auto_timer.start(0)
+
+    @pyqtSlot()
+    def apply_auto_start(self):
+        if not self.auto_armed or not self.auto_action.isChecked():
+            return
+        if self.previous is not None:
+            self.auto_armed = False
+            return
+        view = self.active_view()
+        if view is not None and view.document() is not None:
+            self.action.trigger()
 
     def resolve_window(self):
         # The Window passed to createActions is temporary. Resolve a separate
@@ -345,6 +383,7 @@ class CompactWorkspace(QObject):
 
     @pyqtSlot(bool)
     def toggle(self, enabled):
+        self.auto_armed = False
         main = self.main
         if enabled == (self.previous is not None):
             return
@@ -413,7 +452,7 @@ class CompactWorkspace(QObject):
         hide_main_toolbars(main, saved.toolbars)
         compact_icons(main, timeline, saved.sizes)
         saved.timer.start()
-        message = "Compact Animation v0.21 active"
+        message = "Compact Animation v0.23 active"
         if not saved.overlays:
             message += " · timeline view unavailable"
         main.statusBar().showMessage(message, 10000)

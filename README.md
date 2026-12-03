@@ -10,6 +10,10 @@ Shameless CSP lookalike for the Krita animation workspace.
 ![Krita modiefied Animation workspace](media/img_1796289349.png)
 ![Subtools!](media/img_1796290082.png)
 
+also some custom keybonds.
+
+ctrl q/e: move in timeline
+
 ## Quick Save PNG
 
 Very lazy, just to reduce the mental load of making shitposts.
