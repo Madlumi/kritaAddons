@@ -1,11 +1,19 @@
-#Kirta Addons.
 
-I made the ai make me some stuff to make kritas UI less insuferable(to me).
+# Krita Addons
 
-#Compact Animation
-Shameless csp lookalike for the krita animation
+Seeing as CSP are yet to release a PC client and I like the UI, I babysat an AI to make Krita feel more like home.
 
-#Quick save png. 
-Very lazy, just to reduce mental load of making shitposts
-1: Saves a png to download folder on ctrl s, so i dont have to go though dialogue to save images.
-2: Adds some presets i want to start menu for common resolutions.
+## Compact Animation
+
+Shameless CSP lookalike for the Krita animation workspace.
+
+![Krita modiefied Animation workspace](img_1796289349.png)
+
+## Quick Save PNG
+
+Very lazy, just to reduce the mental load of making shitposts.
+
+1. Saves a PNG to the Downloads folder on `Ctrl+S`, so I don't have to go through a dialogue to save images.
+2. Adds some presets I want to the start menu for common resolutions.
+
+![New file options](img_1796289775.png)
