@@ -1,11 +1,11 @@
 #Kirta Addons.
 
-Ai generated addons to add some stuff i wanted
+I made the ai make me some stuff to make kritas UI less insuferable(to me).
 
 #Compact Animation
-Shameless csp clone attempt cus i hate krita ui.
+Shameless csp lookalike for the krita animation
 
 #Quick save png. 
-Saves a png to download folder on ctrl s, so i dont have to go though dialogue
-adds some presets i want to start menu
 Very lazy, just to reduce mental load of making shitposts
+1: Saves a png to download folder on ctrl s, so i dont have to go though dialogue to save images.
+2: Adds some presets i want to start menu for common resolutions.

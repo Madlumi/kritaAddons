@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Service
+ServiceTypes=Krita/PythonPlugin
+X-KDE-Library=quick_save_png
+X-Python-2-Compatible=false
+Name=Quick Save PNG
+Comment=One-click Start screen canvases and optional PNG exports on Ctrl+S.
